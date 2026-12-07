@@ -4,4 +4,12 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                             https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <include file="changes/001-create-librarian.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002-create-book.xml" relativeToChangelogFile="true"/>
+    <include file="changes/003-create-copy.xml" relativeToChangelogFile="true"/>
+    <include file="changes/004-create-member.xml" relativeToChangelogFile="true"/>
+    <include file="changes/005-create-loan.xml" relativeToChangelogFile="true"/>
+    <include file="changes/006-create-fine.xml" relativeToChangelogFile="true"/>
+    <include file="changes/007-create-audit-entry.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
