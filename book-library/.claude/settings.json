@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "ask": ["Bash(mvn liquibase:update *)"],
+    "deny": ["Bash(mvn *-Pdev*)"]
+  }
+}

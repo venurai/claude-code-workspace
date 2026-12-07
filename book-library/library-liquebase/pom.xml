@@ -19,7 +19,7 @@
         <liquibase.version>5.0.4</liquibase.version>
         <mysql.version>26.10.0</mysql.version>
 
-        <!-- Liquibase settings file for the active profile. Holds the changelog path, URL, username and driver. The password is never in the file; it comes from FSM_DB_PASSWORD. -->
+        <!-- Liquibase settings file for the active profile. Holds the changelog path, URL, username and driver. The password is never in the file; it comes from DB_MSSQL_PWD. -->
         <liquibase.properties.file>liquibase.properties</liquibase.properties.file>
     </properties>
 
@@ -52,7 +52,7 @@
                 </dependencies>
                 <configuration>
                     <propertyFile>${liquibase.properties.file}</propertyFile>
-                    <password>${env.FSM_DB_PASSWORD}</password>
+                    <password>${env.DB_MSSQL_PWD}</password>
                 </configuration>
             </plugin>
         </plugins>
