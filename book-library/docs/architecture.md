@@ -15,7 +15,7 @@ Version 1 is a librarian-only REST API (spec 3, 4). The librarian logs in and ma
 | Build | Maven | CLAUDE.md |
 | Authentication | Spring Security form login with server-side session cookie; BCrypt password hashing (9.3 D) | CLAUDE.md, spec 2 |
 | Database | MySQL | CLAUDE.md |
-| Migrations | Flyway (the only way the schema changes) | CLAUDE.md |
+| Migrations | Liquibase (the only way the schema changes) | CLAUDE.md |
 | API docs | Swagger / OpenAPI | CLAUDE.md |
 
 ## 3. Logical Components
@@ -99,11 +99,11 @@ Book 1 ──< Copy 1 ──< Loan (one active loan per Copy) >── 1 Member
 - Swagger UI and `/v3/api-docs` are open only in the local development profile and are off in every other profile (CLAUDE.md).
 
 ### 6.3 Persistence
-- Schema changes are Flyway migrations only. Never edit an applied migration; add a new one (CLAUDE.md).
+- Schema changes are Liquibase changesets only. Never edit an applied changeset; add a new one (CLAUDE.md).
 - Hibernate must not change the schema: `spring.jpa.hibernate.ddl-auto` is `validate` or `none` (CLAUDE.md).
 
 ### 6.4 Concurrency
-- Desk operations on the same record use optimistic locking (version field, Flyway migration). A conflicting save is refused with `CONCURRENT_UPDATE` (10.8). See 9.3 B.
+- Desk operations on the same record use optimistic locking (version field, Liquibase changeset). A conflicting save is refused with `CONCURRENT_UPDATE` (10.8). See 9.3 B.
 
 ### 6.5 Errors
 - Every refusal (unknown barcode, unknown member, closed day, limit reached, etc.) returns HTTP **400** (librarian decision, 9.1). Message text is still open (9.2 C).
@@ -150,7 +150,7 @@ The librarian owner delegated these. Each one has a reason. Items marked **spec 
 | # | Item | Decision | Why | Spec amendment needed? |
 |---|---|---|---|---|
 | A | Desk-hour limit | **Enforce in code**: checkout, renewal, return and fine payment are refused outside Monday–Saturday 9:00 AM–5:00 PM America/New_York. The check uses the injected `Clock`. | The librarian said yes. It is the only reading that keeps spec 6.4 without a contradiction. Spec 8.1 already defines the hours. | **Done.** Added to spec section 7 with your approval: "Checkout, renewal, return and fine payment can only be recorded during business hours (8.1)." |
-| B | Concurrent desk actions | **Optimistic locking** (a version field on Copy, Member, Loan and Fine, added by Flyway migration). A save that loses the race is refused with code `CONCURRENT_UPDATE`, HTTP 400, and the message in 10.8. | Two librarians can act on one Copy at the same time. Locking stops a double checkout without locking rows for the whole desk session. The 400 status keeps the librarian's "400 for refusals" decision. | No. |
+| B | Concurrent desk actions | **Optimistic locking** (a version field on Copy, Member, Loan and Fine, added by Liquibase changeset). A save that loses the race is refused with code `CONCURRENT_UPDATE`, HTTP 400, and the message in 10.8. | Two librarians can act on one Copy at the same time. Locking stops a double checkout without locking rows for the whole desk session. The 400 status keeps the librarian's "400 for refusals" decision. | No. |
 | C | Lost copy with a fine | **Yes, created as `unpaid`**, the same as a normal return. | Spec 10.1 says the late fine is "calculated up to that date", and spec 9.1 says a fine record is created whenever the amount is above $0. | No. |
 | D | Auth mechanism | **Spring Security form login with a server-side session cookie** (`HttpOnly`, `Secure`, `SameSite=Strict`), with CSRF protection on state-changing requests. Passwords hashed with BCrypt. Bad credentials return **401**, not 400, because 401 is the standard status for authentication failures and not a business refusal. | Simplest option for a single-role desk app. No tokens to store or revoke. Swagger can test it with the login endpoint. | No. |
 

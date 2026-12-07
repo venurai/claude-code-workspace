@@ -16,7 +16,7 @@ A REST API for a book library. A librarian logs in to manage books, copies and m
 - Java 21
 - Spring Boot 3.x (REST API), built with Maven
 - Spring Security for librarian login (mechanism to be decided at the skeleton step)
-- MySQL, with Flyway for migrations
+- MySQL, with Liquibase for migrations
 - Swagger / OpenAPI for API documentation
 
 ## Rules
@@ -36,7 +36,7 @@ Engineering rules:
 - Use `BigDecimal` for money. Never use `double` or `float`.
 - Every endpoint except login requires an authenticated librarian. The Swagger UI and `/v3/api-docs` are open only in the local development profile and are switched off in any other profile.
 - Every endpoint is documented in Swagger and has a test. Each acceptance example in spec section 11 must become an automated test.
-- Database changes are Flyway migrations only. Never edit the schema by hand, and never edit a migration that has already been applied; add a new one instead. Hibernate must not change the schema: `spring.jpa.hibernate.ddl-auto` is `validate` or `none`.
+- Database changes are Liquibase changesets only. Never edit the schema by hand, and never edit a changeset that has already been applied; add a new one instead. Hibernate must not change the schema: `spring.jpa.hibernate.ddl-auto` is `validate` or `none`.
 - Librarian passwords are stored hashed. No secret (password, key, database credential) goes into git; they come from environment variables.
 
 Working rules:
