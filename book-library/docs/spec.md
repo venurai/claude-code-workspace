@@ -7,7 +7,7 @@ A library system where a librarian manages books, copies and members, and record
 - **Librarian:** The only user of v1. The librarian **logs in** with a username and password, so v1 **needs authentication**. There is a single role; every logged-in user has full access. Nothing in the app is available without login.
 - **First librarian account:** Created by whoever sets up the system, outside the app. v1 has **no screen** to create accounts or reset passwords.
 - **Member:** A borrower. In v1 members **do not log in** and have no account. The librarian acts for them at the desk.
-- **Time zone:** All dates, times and business hours use the **library's local time**.
+- **Time zone:** All dates, times and business hours use the **library's local time**, which is **America/New_York** (Eastern time).
 
 ## 3. Version 1 Scope
 
@@ -132,6 +132,7 @@ On success the Copy becomes `on_loan` and the loan is created with its due date 
 
 ## 7. Closed Days
 - **No checkout, renewal, return or fine payment can be recorded on a closed day** (Sunday in v1). The app refuses them.
+- Checkout, renewal, return and fine payment can only be recorded during business hours (8.1).
 - Because of this, a return date is always an open day, which keeps the late-fine count (9.1) simple.
 
 ## 8. Business Hours
@@ -156,7 +157,7 @@ On success the Copy becomes `on_loan` and the loan is created with its due date 
 | Borrowing limit | Maximum **3 books** per member. Counts active loans (in v1) plus active holds (Later). |
 | Loan period | **4 days** (6.4) |
 | Renewal | **1 renewal** per loan (6.5) |
-| Late fine | **₹10 per day**, counting only days the library is open, from the day after the due date up to and including the return date |
+| Late fine | **$10 per day**, counting only days the library is open, from the day after the due date up to and including the return date |
 | Fine cap | The fine for one loan is **capped at the book's cost** |
 | Fine record | One fine record per loan, created only if the amount is above 0: loan, amount, status (`unpaid` or `paid`), paid date |
 | Fine payment | The member pays at the desk and the librarian marks that fine paid. A fine is **always paid in full**; **partial payments are not allowed**. A member can have several unpaid fines; **each is paid separately**. |
@@ -178,7 +179,7 @@ A member in either state **can still return books and pay fines**. Once every ov
 ### 10.2 Later (full workflow)
 The member has two options:
 1. **Replace** with the same title (verified by the librarian). The replacement is added as a new Copy with a new barcode.
-2. **Pay** the Book's **cost + a flat fine of ₹50** (configurable), plus any late fine up to that date.
+2. **Pay** the Book's **cost + a flat fine of $50** (configurable), plus any late fine up to that date.
 
 The Book record already has the **cost** field this needs.
 
@@ -189,8 +190,8 @@ Reference dates (December 2026): Mon 7, Tue 8, Wed 9, Thu 10, Fri 11, Sat 12, Su
 2. **Copy not available:** Given a Copy that is on loan, when the librarian tries to check it out again, then it is refused.
 3. **Due date:** Given a checkout recorded on Monday 7 December, when the loan is created, then the due date is Friday 11 December.
 4. **Closed-day due date:** Given a checkout recorded on Wednesday 9 December, when the loan is created, then 4 days later is Sunday 13 December (closed), so the due date is Monday 14 December.
-5. **Late fine:** Given a loan due Friday 11 December that is returned on Tuesday 15 December, when the librarian records the return, then the fine is ₹30 (Saturday, Monday and Tuesday count; closed Sunday does not), provided the book's cost is at least ₹30.
-6. **Fine cap:** Given a book costing ₹20 and a loan due Friday 11 December that is returned on Thursday 17 December (5 open days late), when the librarian records the return, then the fine is ₹20, not ₹50.
+5. **Late fine:** Given a loan due Friday 11 December that is returned on Tuesday 15 December, when the librarian records the return, then the fine is $30 (Saturday, Monday and Tuesday count; closed Sunday does not), provided the book's cost is at least $30.
+6. **Fine cap:** Given a book costing $20 and a loan due Friday 11 December that is returned on Thursday 17 December (5 open days late), when the librarian records the return, then the fine is $20, not $50.
 7. **Unpaid fine blocks borrowing:** Given a member with an unpaid fine, when the librarian tries to record a checkout, then it is refused; and when the same member returns a book or the librarian records the fine payment, then both are accepted.
 8. **Overdue blocks borrowing:** Given a member with a loan whose due date was yesterday and that has not been returned, when the librarian tries to record a new checkout, then it is refused until that book is returned and any fine is paid.
 9. **Renewal:** Given a loan checked out Monday 7 December and due Friday 11 December, when the librarian renews it on Thursday 10 December, then the new due date is Tuesday 15 December; and when the librarian tries to renew it a second time, then it is refused.

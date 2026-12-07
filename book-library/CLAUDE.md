@@ -24,7 +24,7 @@ A REST API for a book library. A librarian logs in to manage books, copies and m
 Business rules (summary; the spec has the detail):
 - A Book is a title and has no barcode. A Copy is a physical item with its own unique barcode. Loans and barcode scans always refer to a Copy, and availability is the number of Copies with status `available` (spec 5.1).
 - The loan due date is checkout date + 4 calendar days. If it lands on a closed day (Sunday), it moves to the next open day. A renewal adds 4 days to the current due date, then the closed-day rule applies again. One renewal per loan (spec 6.4, 6.5).
-- Late fine is ₹10 per day, counting only open days from the day after the due date up to and including the return date, capped at the book's cost (spec 9.1).
+- Late fine is $10 per day, counting only open days from the day after the due date up to and including the return date, capped at the book's cost (spec 9.1).
 - A member cannot start a new loan if they have an unpaid fine or an overdue loan, but can still return books and pay fines. "Blocked" is derived, never stored (spec 9.2).
 - A member can have at most 3 active loans (spec 6.6).
 - Business hours are Monday to Saturday, 9:00 AM to 5:00 PM, in the library's local time (spec 8.1).
