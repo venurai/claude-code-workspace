@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- library-spec.md section 7.5 (fine). One fine per loan (UNIQUE loan_id). Optimistic lock: version. -->
+    <changeSet id="006-create-fine" author="architect">
+        <sql>
+CREATE TABLE fine (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  loan_id BIGINT UNSIGNED NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  status VARCHAR(10) NOT NULL,
+  paid_date DATE NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  CONSTRAINT uq_fine_loan_id UNIQUE (loan_id),
+  CONSTRAINT chk_fine_amount CHECK (amount &gt; 0),
+  CONSTRAINT chk_fine_status CHECK (status IN ('unpaid','paid')),
+  CONSTRAINT fk_fine_loan FOREIGN KEY (loan_id) REFERENCES loan (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        </sql>
+        <rollback>
+            <dropTable tableName="fine"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
