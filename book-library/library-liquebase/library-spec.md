@@ -1,6 +1,6 @@
 # Database – Library Management System (v1)
 
-Source: docs/architecture.md (v1), derived from docs/spec.md (v4).
+Source: docs/architecture.md (v1), derived from docs/spec.md (v5).
 Schema name: book-library (from the owner's request; not in the architecture document).
 
 Status of this file: sections 1–6 summarise the architecture. Section 7 holds the table definitions. These were chosen by the architect (not the owner) to be buildable. They are not in the spec or architecture. Anything in section 7 can change through a new decision, but changing an applied changeset is not allowed.
@@ -133,6 +133,16 @@ Storage for spec 5.4. The architecture leaves storage open, so this is a decisio
 | affected_id | VARCHAR(36) | no | the affected record's id as text (UUID for member) |
 
 Index: `(affected_type, affected_id)`.
+
+### 7.8 notification_log
+Spec 5.5. Append-only, no relation to any other table, so no foreign keys and no version column. Date of notify is library local time as the spec says (an exception to the UTC audit convention). Type is free text in v1 (spec says "for example"). No index until a query needs one.
+
+| Column | Type | Null | Rules |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | no | PK, auto increment |
+| notification | VARCHAR(1000) | no | the notification message text |
+| type | VARCHAR(20) | no | channel, e.g. email or sms; no CHECK in v1 |
+| date_of_notify | DATETIME(6) | no | library local time (America/New_York) |
 
 ## Decisions the architect made (for the owner to review)
 - Surrogate `BIGINT` keys for all tables except `member`, which uses its UUID as the key.
