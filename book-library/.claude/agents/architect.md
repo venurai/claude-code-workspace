@@ -57,6 +57,21 @@ IMPLEMENT
   - liquibase-agent: add new changesets, never edit applied ones.
   <!-- - rest-api-agent: not implemented -->
   <!-- - react-ui-agent: not implemented -->
+- If the liquibase-agent reports that its changesets were generated and validated without errors,
+  do not commit yet. End this run with the line
+  "STATUS: WAITING FOR HUMAN - apply changesets to the database (local profile)?"
+  and list the new changeset ids in the reply.
+- When the caller sends the database decision:
+  - Apply: call the liquibase-agent again. Tell it the human explicitly asked to apply the
+    new changesets to the local database, so it may run `mvn liquibase:update`
+    after `mvn liquibase:status`, both from the `library-liquebase` folder
+    (the Maven project is there; the pom and changelog paths are relative to it).
+    Then continue to COMMIT AND PR.
+  - Skip: make no database changes, continue to COMMIT AND PR.
+  - Stop: make no changes, report that the run was stopped, and end with "STATUS: DONE".
+- If the liquibase-agent reports an error, or the apply fails, stop before COMMIT AND PR.
+  Report the error and end with "STATUS: DONE".
+- Approval of the plan does not count as approval to apply to the database.
 
 COMMIT AND PR
 Call the commit-and-pr agent to commit the approved changes and docs/spec.md,
