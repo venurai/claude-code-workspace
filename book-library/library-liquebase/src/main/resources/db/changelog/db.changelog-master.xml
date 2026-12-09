@@ -12,4 +12,5 @@
     <include file="changes/005-create-loan.xml" relativeToChangelogFile="true"/>
     <include file="changes/006-create-fine.xml" relativeToChangelogFile="true"/>
     <include file="changes/007-create-audit-entry.xml" relativeToChangelogFile="true"/>
+    <include file="changes/008-add-member-date-of-birth.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

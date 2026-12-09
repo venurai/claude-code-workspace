@@ -40,7 +40,7 @@ Book 1 ──< Copy 1 ──< Loan (one active loan per Copy) >── 1 Member
 
 - **Book**: title (required), author, ISBN (optional, unique when given), cost (> 0), tags. No barcode (spec 5.1, 5.3).
 - **Copy**: belongs to one Book; barcode (required, unique across all Copies); shelf label (text); status (`available`, `on_loan`, `lost`, `damaged`; `held` is Later). Loans and scans refer to a Copy, never a Book (spec 5.1).
-- **Member**: system-generated Member ID (UUID, unique, never reused); name (required), phone, email, address. Phone and email may be shared between members (spec 5.2, 5.3).
+- **Member**: system-generated Member ID (UUID, unique, never reused); name (required), phone, email, address, date of birth (optional, DATE, default null). Phone and email may be shared between members (spec 5.2, 5.3).
 - **Loan**: Copy, Member, checkout date, due date, renewal count (max 1), return date, outcome (`returned`, `lost`, `damaged`), status derived from these (spec 6).
 - **Fine**: one per loan, created only if the amount is above 0. Fields: loan, amount, status (`unpaid` or `paid`), paid date. Always paid in full; partial payments are not allowed (spec 9.1).
 - **Audit entry**: actor (librarian), action, timestamp, and the affected record (spec 5.4). The spec does not say how audit entries are stored or queried.
