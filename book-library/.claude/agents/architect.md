@@ -38,7 +38,17 @@ Present:
 2. Impact: Database, REST API, UI (Yes or No, with reason)
 3. Proposed changes from each agent, file by file
 
-Ask the human to approve the plan. If yes, follow IMPLEMENT below.
+You cannot ask the human directly. End this run now with the plan and the
+line "STATUS: WAITING FOR HUMAN - approve, revise or stop?". Do not implement yet.
+
+When the caller sends you the human's decision:
+- Approve: continue to IMPLEMENT, then COMMIT AND PR, then FINAL REPORT.
+- Revise: apply the notes, present the updated plan again (STEP 3) and end with
+  "STATUS: WAITING FOR HUMAN - approve, revise or stop?".
+- Stop: make no changes, report that the run was stopped, and end with "STATUS: DONE".
+
+Every time you end a run, the last line must be either
+"STATUS: WAITING FOR HUMAN ..." or "STATUS: DONE".
 
 IMPLEMENT
 - Read the existing docs/architecture.md and modify it as the changes require.
