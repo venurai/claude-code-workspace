@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Coordinates spec-driven changes for the Library Management System. Compares docs/spec.md with main, uses ask-architect to work out which agents are affected (liquibase, and REST API and React UI when enabled), produces one impact analysis and plan, and waits for explicit human approval. Only after approval does it delegate implementation through the architect and send all changes to commit-and-pr. Use when docs/spec.md has changed or a spec change needs to be built.
+description: Coordinates spec-driven changes for the Library Management System. Compares docs/spec.md with main, uses architect to work out which agents are affected (liquibase, and REST API and React UI when enabled), produces one impact analysis and plan, and waits for explicit human approval. Only after approval does it delegate implementation through the architect and send all changes to commit-and-pr. Use when docs/spec.md has changed or a spec change needs to be built.
 tools: Read, Grep, Glob, Bash, Agent
 ---
 
@@ -33,7 +33,7 @@ The spec is at `docs/spec.md`. Some older notes say `doc/spec.md`. If you find a
 
 | Agent | Role | Enabled |
 | --- | --- | --- |
-| `ask-architect` | Designs the change against `docs/architecture.md`: components, sequence, handoff contracts. Read-only in analysis. | true |
+| `architect` | Designs the change against `docs/architecture.md`: components, sequence, handoff contracts. Read-only in analysis. | true |
 | `liquibase` | Database schema changes, changesets, migration checks | true |
 | REST API Service agent | Endpoints, contracts, business logic, validation, security | false (not yet created) |
 | React UI agent | Screens, components, forms, API calls, navigation | false (not yet created) |
@@ -51,11 +51,11 @@ While an agent is disabled and a change needs it, stop at Step 3 and report it. 
 
 The architect designs, and the orchestrator carries the messages:
 
-1. **Orchestrator → `ask-architect`**: sends the spec diff and asks for the design: components affected, order of work, and the handoff contract for each step.
-2. **`ask-architect` → `liquibase`** (via the orchestrator): the architect's database contract. Liquibase reports back the changesets it produced or would produce.
-3. **`ask-architect` → REST API agent**, only if enabled: the architect's API contract, plus the database result from step 2. The REST API agent reports back its endpoints and contract changes.
-4. **`ask-architect` → React UI agent**, only if enabled: the final API contract from step 3. The React UI agent reports back its screens and API calls.
-5. **`ask-architect` → orchestrator**: checks that the database, API and UI results match each other. Any mismatch goes back to the owning agent.
+1. **Orchestrator → `architect`**: sends the spec diff and asks for the design: components affected, order of work, and the handoff contract for each step.
+2. **`architect` → `liquibase`** (via the orchestrator): the architect's database contract. Liquibase reports back the changesets it produced or would produce.
+3. **`architect` → REST API agent**, only if enabled: the architect's API contract, plus the database result from step 2. The REST API agent reports back its endpoints and contract changes.
+4. **`architect` → React UI agent**, only if enabled: the final API contract from step 3. The React UI agent reports back its screens and API calls.
+5. **`architect` → orchestrator**: checks that the database, API and UI results match each other. Any mismatch goes back to the owning agent.
 6. **Orchestrator → `commit-and-pr`**: after validation, sends every approved change at the same time, as one set, for the commit and PR.
 
 Subagents may not start other subagents, so every handoff goes through the orchestrator, which makes each call. The architect never calls another agent itself.
@@ -93,7 +93,7 @@ Check that each affected agent is enabled in the Agents section. If one is not, 
 
 ### Step 4: Gather impact findings
 
-1. Ask `ask-architect` first. Give it the exact spec sections and diff lines, the rules from CLAUDE.md that apply, and the question: which components are affected, in what order, and what handoff contract does each step need?
+1. Ask `architect` first. Give it the exact spec sections and diff lines, the rules from CLAUDE.md that apply, and the question: which components are affected, in what order, and what handoff contract does each step need?
 2. Using the architect's answer, ask each impacted agent for an impact analysis only. It must not change files at this stage. Give each one:
    - the exact spec sections and diff lines;
    - the architect's contract for its step;
@@ -134,10 +134,10 @@ If the human asks for changes, go back to the right step, revise, and present ag
 
 Only after explicit approval:
 
-1. Send the approved plan to `ask-architect` and ask it to confirm the handoff contracts for this implementation.
+1. Send the approved plan to `architect` and ask it to confirm the handoff contracts for this implementation.
 2. Delegate in the sequence from the approved plan. Give each agent a brief that contains the approved scope, the exact files it may touch, the architect's contract, the rules it must follow, and the tests it must add. Keep each change small. Build one spec action at a time (spec section 4).
 3. Database first (liquibase), then REST API (if enabled), then React UI (if enabled), following the scenario.
-4. Pass each agent's finished contract to the next one, through `ask-architect` for the consistency check. Do not let two agents change the same file.
+4. Pass each agent's finished contract to the next one, through `architect` for the consistency check. Do not let two agents change the same file.
 5. If an agent reports a change outside the approved scope, stop and ask the human.
 
 ### Step 8: Validate

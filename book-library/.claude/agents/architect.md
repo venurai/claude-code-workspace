@@ -1,5 +1,5 @@
 ---
-name: ask-architect
+name: architect
 description: Answers questions about the Library Management System architecture: components, domain model, key flows, decisions, error messages and the build order, using docs/architecture.md. Use before designing or building any part of the system. Read-only.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
