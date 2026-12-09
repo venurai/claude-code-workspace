@@ -70,6 +70,12 @@
         </profile>
         <profile>
             <id>dev</id>
+            <activation>
+                <property>
+                    <name>env.LIQUEBASE_PROFILE_ENV</name>
+                    <value>dev</value>
+                </property>
+            </activation>
             <properties>
                 <liquibase.properties.file>liquibase-dev.properties</liquibase.properties.file>
             </properties>
