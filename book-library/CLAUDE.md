@@ -4,7 +4,7 @@ A REST API for a book library. A librarian logs in to manage books, copies and m
 
 ## Spec
 
-`docs/spec.md` (v4) is the source of truth. Status: reviewed and ready to build.
+`docs/spec.md` (v5) is the source of truth. Status: reviewed and ready to build.
 - Version 1 is the librarian-only slice in sections 3 and 4 of the spec.
 - Everything under "Later" (section 12) and "Out of scope" (section 13) must not be built yet.
 - If the spec does not say something, ask me. Do not invent rules.
@@ -30,6 +30,7 @@ Business rules (summary; the spec has the detail):
 - Business hours are Monday to Saturday, 9:00 AM to 5:00 PM, in the library's local time (spec 8.1).
 - Checkout, renewal, return and fine payment are refused on closed days (spec 7). Each of these has its own test.
 - Every checkout, return, renewal, payment and status change records which librarian did it and when (spec 5.4).
+- Every notification the app sends is stored after it is processed, with a system-generated ID, notification text, type (e.g. email, sms) and date of notify. All fields are mandatory, and the table has no relation to any other table (spec 5.5).
 
 Engineering rules:
 - Never read the current date or time directly (`LocalDate.now()`, `LocalDateTime.now()`, `Instant.now()`). Always take it from an injected `Clock` set to the library's time zone, so tests can fix "today". The acceptance examples use fixed dates and cannot be tested otherwise.
