@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- library-spec.md section 7.3 (member). Optional date of birth, default null, no backfill. -->
+    <changeSet id="008-add-member-date-of-birth" author="architect">
+        <sql>
+ALTER TABLE member ADD COLUMN date_of_birth DATE NULL;
+        </sql>
+        <rollback>
+            <dropColumn tableName="member" columnName="date_of_birth"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

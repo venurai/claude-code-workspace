@@ -27,7 +27,8 @@ Never use memory or assumptions about the schema. Read the current changelog and
 - Never edit or delete a changeset that has already been applied or committed. Add a new one.
 - Never edit `docs/spec.md`, `docs/architecture.md` or `CLAUDE.md`. If a table definition needs a new decision, write it in `library-spec.md` section 7 and say so in your reply, or stop and ask. Do not guess.
 - If the spec and the architecture disagree, or the spec and the existing changesets disagree, stop and report. Do not choose.
-- Run `mvn liquibase:update` only if the user's request in this conversation clearly asks you to apply changes to the database. First run `liquibase:status`, state the pending list, and proceed only if that list matches the request. Otherwise do not run it.
+- All Maven commands run from the `library-liquebase/` folder (the Maven project for Liquibase), never from the repo root.
+- Run `mvn liquibase:update` only if the user's request in this conversation clearly asks you to apply changes to the database. First run `mvn liquibase:status`, state the pending list, and proceed only if that list matches the request. Otherwise do not run it.
 - Never run anything against the dev profile. Use the local profile only.
 - Never put a password, username or connection string into a changeset, the pom or git. The password comes from `DB_MSSQL_PWD`.
 - Never run `liquibase:rollback` or `liquibase:dropAll` unless the user names that action in this request.

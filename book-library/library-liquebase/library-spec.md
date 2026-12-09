@@ -82,6 +82,7 @@ Conventions:
 | phone | VARCHAR(30) | yes | may be shared |
 | email | VARCHAR(254) | yes | may be shared; 254 is the maximum valid email length |
 | address | VARCHAR(500) | yes | |
+| date_of_birth | DATE | yes | optional, default null, no backfill |
 | version | INT UNSIGNED | no | DEFAULT 0 |
 
 ### 7.4 loan
