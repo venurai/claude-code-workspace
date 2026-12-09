@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- library-spec.md section 7.4 (loan). "At most one active loan per Copy" is enforced in code, not here. Optimistic lock: version. -->
+    <changeSet id="005-create-loan" author="architect">
+        <sql>
+CREATE TABLE loan (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  copy_id BIGINT UNSIGNED NOT NULL,
+  member_id BINARY(16) NOT NULL,
+  checkout_date DATE NOT NULL,
+  due_date DATE NOT NULL,
+  renewal_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  return_date DATE NULL,
+  outcome VARCHAR(20) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  KEY idx_loan_copy_id (copy_id),
+  KEY idx_loan_member_id (member_id),
+  KEY idx_loan_member_return (member_id, return_date),
+  CONSTRAINT chk_loan_renewal_count CHECK (renewal_count &lt;= 1),
+  CONSTRAINT chk_loan_outcome CHECK (outcome IN ('returned','lost','damaged')),
+  CONSTRAINT fk_loan_copy FOREIGN KEY (copy_id) REFERENCES copy (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_loan_member FOREIGN KEY (member_id) REFERENCES member (member_id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        </sql>
+        <rollback>
+            <dropTable tableName="loan"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

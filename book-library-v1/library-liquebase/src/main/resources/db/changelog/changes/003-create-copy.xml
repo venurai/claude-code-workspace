@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- library-spec.md section 7.2 (copy). Optimistic lock: version. -->
+    <changeSet id="003-create-copy" author="architect">
+        <sql>
+CREATE TABLE copy (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  book_id BIGINT UNSIGNED NOT NULL,
+  barcode VARCHAR(50) NOT NULL,
+  shelf_label VARCHAR(50) NULL,
+  status VARCHAR(20) NOT NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  CONSTRAINT uq_copy_barcode UNIQUE (barcode),
+  CONSTRAINT chk_copy_status CHECK (status IN ('available','on_loan','lost','damaged')),
+  CONSTRAINT fk_copy_book FOREIGN KEY (book_id) REFERENCES book (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        </sql>
+        <rollback>
+            <dropTable tableName="copy"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
