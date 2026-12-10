@@ -4,7 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Struts 2 (6.0.0) + JPA/Hibernate 5.6 + EJB 3.2 web app ("employee management") packaged as a WAR and meant to run on Apache TomEE. Named `struts2-sample` (Maven artifactId, `finalName`, and the JNDI module name used for EJB lookup). There are no tests and no lint/format tooling configured.
+The Employee Management System is an organization's core HR records. It stores employees' personal and contact details, their residential addresses, the professional certificates they hold, and extra details for employees who hold a manager position.
+
+Employees are identified by a CPR (national ID) number, and addresses are recorded as Building / Road / Block / City.
+
+Full feature list and legacy details: see `docs/EmployeeManagementSystem.md`.
+
 
 ## Commands
 
