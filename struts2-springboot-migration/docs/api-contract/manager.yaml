@@ -1,0 +1,346 @@
+openapi: 3.0.3
+info:
+  title: Manager API (F1 search, F2 activate/deactivate)
+  version: 0.1.0
+  description: |
+    Proposed REST contract for the Manager feature, covering only:
+    - F1: Manager list and search (read-only), from legacy `ManagerAction.searchManagers`
+    - F2: Manager activate / deactivate, from legacy `ManagerAction.updateManagerActive`
+
+    Source of truth: `docs/inventory.md` (sections 1-6). Every operation names its
+    legacy action in `x-source-action`.
+
+    Behavior is preserved from legacy unless marked `x-new` (no legacy equivalent)
+    or `x-open-question` (legacy behavior unclear, needs a decision).
+
+    OUT OF SCOPE for this contract (not defined here):
+    - Add / edit / save manager: legacy `toAddManager` (GET form), `toEditManager`
+      (GET form), `saveManager` (POST), `toSuccessSaveManager` (redirect target).
+      BLOCKER: `saveManager` throws `5/0` before doing anything (inventory §6.1).
+      Save behavior must be decided first (inventory §8, question 1).
+    - Any Employee endpoints.
+    - Certificate and address as standalone resources (legacy only nests them in
+      the manager form).
+
+    Server-side validation: none in legacy (inventory §3.1). Input rules that exist
+    in legacy are client-side only and are not repeated here.
+
+    Redirect targets `toSuccessUpdateManagerActive` and `toSuccessSaveManager` are not
+    endpoints. Their success messages are returned in the response body instead.
+x-out-of-scope:
+  - action: toAddManager
+    reason: Add form (GET). Depends on save decision.
+  - action: toEditManager
+    reason: Edit form (GET). Depends on save decision.
+  - action: saveManager
+    reason: Save (POST). BLOCKED by `System.out.println(5/0)` (inventory §6.1, §8.1).
+  - action: toSuccessSaveManager
+    reason: Redirect target of saveManager. Not an endpoint.
+  - action: toSuccessUpdateManagerActive
+    reason: Redirect target of updateManagerActive. Folded into the PATCH response (`message`).
+servers:
+  - url: /api
+    description: Base path (proposed; confirm with the Spring Boot setup)
+
+tags:
+  - name: Managers
+    description: Manager list, search and activation
+
+paths:
+  /managers:
+    get:
+      tags: [Managers]
+      operationId: searchManagers
+      summary: Search managers (paged)
+      description: |
+        Legacy: `ManagerAction.searchManagers` (`@Action("/")`), submitted from the
+        Manager Search form (POST in legacy; GET here, same action, no new filters).
+
+        Rules preserved from `ManagerDao` (inventory §4.2, §6.10):
+        - Each filter is an exact-match (equality) condition. There is no "contains".
+        - An absent parameter, or one whose value is blank or the string `"0"`, means
+          "no filter". So `id=0` cannot be searched for.
+        - Managers without an address row are excluded (inner join on `address`).
+        - Results are ordered by `id` ascending.
+        - `pageNo` and `rowCount` drive paging (`offset = (pageNo-1) * rowCount`).
+        - `totalRows` is the count with the same filters.
+      x-source-action: ManagerAction.searchManagers (@Action "/"); inventory §1 row 1
+      parameters:
+        - { name: id, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: cpr, in: query, required: false, schema: { type: integer, format: int32 }, description: "9-digit CPR; exact match" }
+        - { name: name, in: query, required: false, schema: { type: string, maxLength: 255 }, description: "Exact match" }
+        - { name: age, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: email, in: query, required: false, schema: { type: string, maxLength: 255 }, description: "Exact match" }
+        - { name: gender, in: query, required: false, schema: { type: string, maxLength: 1 }, description: "Exact match" }
+        - { name: mobile, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: salary, in: query, required: false, schema: { type: number, format: double }, description: "Exact match on DOUBLE; see inventory §6.11" }
+        - { name: addressId, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: addressBuilding, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: addressRoad, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: addressBlock, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: addressCity, in: query, required: false, schema: { type: string, maxLength: 100 }, description: "Exact match" }
+        - { name: addressActive, in: query, required: false, schema: { type: boolean }, description: "Omit for 'Active' (no filter). Legacy select: null/true/false." }
+        - { name: degree, in: query, required: false, schema: { type: integer, format: int32 } }
+        - { name: allowance, in: query, required: false, schema: { type: number, format: double } }
+        - { name: active, in: query, required: false, schema: { type: boolean }, description: "Omit for no filter" }
+        - { name: pageNo, in: query, required: false, schema: { type: integer, format: int32, default: 1 }, description: "Standard paging, 1-based. Legacy accepts any integer." }
+        - { name: rowCount, in: query, required: false, schema: { type: integer, format: int32, default: 10 }, description: "Standard paging. UI offers 3, 5, 10, 15, 20. Legacy accepts any integer." }
+      responses:
+        "200":
+          description: Search result page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagerSearchResponse"
+        "400":
+          description: "Malformed parameter (for example a non-integer id). x-new: legacy has no equivalent; Struts would not bind the value."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected failure. Legacy message preserved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Some error occur while processing
+
+  /managers/{id}/active:
+    patch:
+      tags: [Managers]
+      operationId: updateManagerActive
+      summary: Activate or deactivate a manager
+      description: |
+        Legacy: `ManagerAction.updateManagerActive`, triggered from the activation modal
+        on the Manager list page. Then the redirect target `toSuccessUpdateManagerActive`
+        builds the message and re-runs the search.
+
+        Behavior preserved from `ManagerDao.updateManagerActive` (inventory §4.2, §6.8, §6.9):
+        - Sets the `active` flag stored in `employee.emp_active`. A manager has no
+          active column of its own, so deactivating a manager also deactivates the employee.
+        - Done as a bulk update. It does NOT set `update_user` or `update_date` columns.
+        - Response `message` text is taken from legacy `toSuccessUpdateManagerActive`.
+          Legacy has the typo "Manger"; it is kept as-is so the migrated text matches
+          until the user decides otherwise.
+
+        Decision: an unknown `id` returns 404. x-new: legacy returns the success message
+        even when no row matches (the bulk update affects 0 rows), so this is a deliberate
+        change in behavior. The existence check must happen before the update.
+      x-source-action: ManagerAction.updateManagerActive (@Action "updateManagerActive") + toSuccessUpdateManagerActive (message); inventory §1 rows 2-3
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int32 }
+          description: Manager id (`mngr_id` = `emp_id`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivationRequest"
+            example:
+              active: false
+      responses:
+        "200":
+          description: Activation applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivationResponse"
+              example:
+                id: 5
+                active: false
+                message: Manger 5 has been deactivated successfully
+        "404":
+          description: "No manager with this id. x-new: see the operation description (legacy returns success)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: "Manager 999 not found"
+        "400":
+          description: "Missing or non-boolean `active`. x-new: legacy would fail with a generic error (`toSuccessUpdateManagerActive` NPEs on null `active`, which is caught by ExceptionInterceptor)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected failure. Legacy message preserved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Some error occur while processing
+
+components:
+  schemas:
+    Error:
+      type: object
+      description: |
+        Error body. x-new: legacy has no structured error format. It shows
+        `Some error occur while processing` as an action error (ExceptionInterceptor).
+        The `message` field keeps that legacy text for unexpected failures.
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: Some error occur while processing
+
+    Manager:
+      type: object
+      description: Manager (employee row + manager row). Legacy entity `Manager` extends `Employee`.
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: "`emp_id` = `mngr_id`"
+        cpr:
+          type: integer
+          format: int32
+          description: "`emp_cpr`. Not unique in DB (inventory/overview). Stored as INT, so leading zeros are lost."
+        name:
+          type: string
+          nullable: true
+        age:
+          type: integer
+          format: int32
+          description: "`emp_age` SMALLINT, stored (not derived). Overview: goes stale."
+        email:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+          maxLength: 1
+        mobile:
+          type: integer
+          format: int32
+          nullable: true
+        salary:
+          type: number
+          format: double
+          nullable: true
+          description: "`emp_salary` DOUBLE. Overview recommends DECIMAL; not changed here."
+        degree:
+          type: integer
+          format: int32
+          nullable: true
+          description: "`mngr_degree`"
+        allowance:
+          type: number
+          format: double
+          nullable: true
+          description: "`mngr_allowance` DOUBLE. Entered manually; not derived from degree (inventory §6.12)."
+        active:
+          type: boolean
+          nullable: true
+          description: "`emp_active`. Shared by manager and employee rows."
+        address:
+          $ref: "#/components/schemas/Address"
+        creationDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: "Exposed (decision). x-new: legacy list shows this blank for managers because of field shadowing (inventory §6.7). Source here is the manager's own creation timestamp (`mngr_creation_date`), which is the column the DAO writes."
+        creationUser:
+          type: string
+          nullable: true
+        updateDate:
+          type: string
+          format: date-time
+          nullable: true
+        updateUser:
+          type: string
+          nullable: true
+
+    Address:
+      type: object
+      description: Address of the manager (`address` table, shared possibly with other employees).
+      properties:
+        id:
+          type: integer
+          format: int32
+          nullable: true
+        building:
+          type: integer
+          format: int32
+          nullable: true
+        road:
+          type: integer
+          format: int32
+          nullable: true
+        block:
+          type: integer
+          format: int32
+          nullable: true
+        city:
+          type: string
+          nullable: true
+          maxLength: 100
+        active:
+          type: boolean
+          nullable: true
+        creationDate:
+          type: string
+          format: date-time
+          nullable: true
+        creationUser:
+          type: string
+          nullable: true
+        updateDate:
+          type: string
+          format: date-time
+          nullable: true
+        updateUser:
+          type: string
+          nullable: true
+
+    ManagerSearchResponse:
+      type: object
+      required: [managers, pageNo, pageCount, rowCount, totalRows]
+      properties:
+        managers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Manager"
+        pageNo:
+          type: integer
+          format: int32
+          description: Requested page (legacy `managerSearch.pageNo`)
+        pageCount:
+          type: integer
+          format: int32
+          description: "`ceil(totalRows / rowCount)`. 0 when there are no rows (inventory §6.18)."
+        rowCount:
+          type: integer
+          format: int32
+        totalRows:
+          type: integer
+          format: int32
+          description: Count with the same filters, no paging
+
+    ActivationRequest:
+      type: object
+      required: [active]
+      properties:
+        active:
+          type: boolean
+          description: Target state. true = activate, false = deactivate.
+
+    ActivationResponse:
+      type: object
+      required: [id, active, message]
+      properties:
+        id:
+          type: integer
+          format: int32
+        active:
+          type: boolean
+        message:
+          type: string
+          description: Legacy success text from `toSuccessUpdateManagerActive`, including the "Manger" typo.
