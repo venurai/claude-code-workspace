@@ -1,5 +1,5 @@
 {
   "permissions": {
-    "deny": ["Edit(legacy-struts2/**)", "Write(legacy-struts2/**)"]
+    "deny": ["Edit(struts2-app/**)", "Write(struts2-app/**)"]
   }
 }
