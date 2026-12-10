@@ -1,0 +1,11 @@
+package employee.api.{{feature}}.dto;
+
+/** Matches the `{{Feature}}Response` schema in docs/api-contract/{{feature}}.yaml. */
+public record {{Feature}}Response(
+		{{entityId}} id,
+		String name) {
+
+	public static {{Feature}}Response from({{Entity}} entity) {
+		return new {{Feature}}Response(entity.getId(), entity.getName());
+	}
+}

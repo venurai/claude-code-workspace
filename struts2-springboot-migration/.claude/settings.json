@@ -1,5 +1,18 @@
 {
   "permissions": {
     "deny": ["Edit(struts2-app/**)", "Write(struts2-app/**)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-ui.mjs\""
+          }
+        ]
+      }
+    ]
   }
 }

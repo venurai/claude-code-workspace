@@ -1,0 +1,14 @@
+# Test profile: a separate *_test schema on the local MySQL server.
+# Credentials come only from environment variables. There are no defaults for them,
+# so tests fail at startup if they are missing.
+#   TEST_DB_USERNAME, TEST_DB_PASSWORD   required
+#   TEST_DB_URL                          optional (default: employee_management_test on localhost)
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:mysql://localhost:3306/employee_management_test?createDatabaseIfNotExist=true}
+    username: ${TEST_DB_USERNAME}
+    password: ${TEST_DB_PASSWORD}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/test-schema.sql

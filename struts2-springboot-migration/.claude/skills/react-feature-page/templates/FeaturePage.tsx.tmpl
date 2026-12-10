@@ -1,0 +1,85 @@
+import { Alert, Button, Stack, Typography } from '@mui/material'
+import { useState } from 'react'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { DataTable, type DataColumn } from '../components/DataTable'
+import { useToast } from '../components/toast/useToast'
+import type { components } from '../api/types'
+import { use{{Feature}}Query } from '../features/{{feature}}/use{{Feature}}Query'
+import { use{{Feature}}Action } from '../features/{{feature}}/use{{Feature}}Action'
+import { getErrorMessage } from '../utils/errors'
+
+type {{Feature}} = components['schemas']['{{Feature}}Response']
+
+const COLUMNS: DataColumn<{{Feature}}>[] = [
+  // One column per legacy list column, in legacy order. Keep legacy header text.
+  { key: 'id', header: 'Id', render: (row) => String(row.id) },
+]
+
+/** {{pageTitle}} list screen. Legacy: <JSP_NAME>. */
+export function {{Feature}}ListPage() {
+  const { data, error } = use{{Feature}}Query({})
+  const action = use{{Feature}}Action()
+  const { showToast } = useToast()
+  // The row awaiting confirmation. Null = dialog closed.
+  const [target, setTarget] = useState<{ id: number } | null>(null)
+
+  const confirm = () => {
+    if (!target) return
+    action.mutate(target, {
+      onSuccess: (response) => {
+        showToast(response.message, 'success')
+        setTarget(null)
+      },
+      onError: (err) => {
+        showToast(getErrorMessage(err), 'error')
+        setTarget(null)
+      },
+    })
+  }
+
+  return (
+    <Stack spacing={3}>
+      <Typography variant="h5" component="h1">
+        {{pageTitle}}
+      </Typography>
+
+      {error && <Alert severity="error">{getErrorMessage(error)}</Alert>}
+
+      {data && (
+        <DataTable
+          columns={[
+            ...COLUMNS,
+            {
+              key: 'action',
+              header: '',
+              render: (row) => (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  disabled={action.isPending}
+                  onClick={() => setTarget({ id: row.id })}
+                >
+                  <Legacy trigger label>
+                </Button>
+              ),
+            },
+          ]}
+          rows={data.items}
+          getRowId={(row) => row.id}
+        />
+      )}
+
+      <ConfirmDialog
+        open={target !== null}
+        title="<Legacy modal title>"
+        message="<Legacy modal text>"
+        confirmLabel="<Legacy confirm label>"
+        loading={action.isPending}
+        onConfirm={confirm}
+        onCancel={() => {
+          if (!action.isPending) setTarget(null)
+        }}
+      />
+    </Stack>
+  )
+}

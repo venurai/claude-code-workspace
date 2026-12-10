@@ -1,0 +1,25 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { apiClient } from '../../api/client'
+import type { components } from '../../api/types'
+
+export type {{Feature}}ActionRequest = components['schemas']['{{Feature}}ActionRequest']
+export type {{Feature}}ActionResponse = components['schemas']['{{Feature}}ActionResponse']
+
+export interface {{Feature}}ActionVariables {
+  id: number
+  // Add the request fields from the contract here.
+}
+
+/** Writes one {{feature}} action. Refreshes the list queries on success. */
+export function use{{Feature}}Action() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id }: {{Feature}}ActionVariables) => {
+      const body: {{Feature}}ActionRequest = {}
+      const response = await apiClient.patch<{{Feature}}ActionResponse>(`{{route}}/${id}/action`, body)
+      return response.data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['{{feature}}', 'list'] }),
+  })
+}

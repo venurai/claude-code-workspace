@@ -1,0 +1,16 @@
+import { useQuery } from '@tanstack/react-query'
+import { apiClient } from '../../api/client'
+import type { components } from '../../api/types'
+
+export type {{Feature}}Response = components['schemas']['{{Feature}}Response']
+
+/** Reads {{route}} (contract: docs/api-contract/{{feature}}.yaml). The query is the full parameter set. */
+export function use{{Feature}}Query(query: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['{{feature}}', 'list', query],
+    queryFn: async () => {
+      const response = await apiClient.get<{{Feature}}Response>('{{route}}', { params: query })
+      return response.data
+    },
+  })
+}

@@ -6,7 +6,7 @@ Guidance for work in this module. The repo-level `CLAUDE.md` (migration goal, go
 
 Spring Boot REST API that replaces the Struts 2 app (`struts2-app/`, read-only). It serves the React UI in `ui-app/` on `http://localhost:5173`.
 
-Current state: **skeleton only.** There are no entities, repositories, or controllers yet. Feature work is one feature per task, after the plan is approved (see `docs/api-contract/manager.yaml` for the first feature contract, F1/F2).
+Current state: skeleton plus **F1 manager search** (`GET /managers`). Entities exist for `employee`, `address` and `manager`, but only for F1. F2 (activate/deactivate) is not built. Feature work is one feature per task, after the plan is approved (see `docs/api-contract/manager.yaml`).
 
 ## Stack
 
@@ -19,7 +19,7 @@ Current state: **skeleton only.** There are no entities, repositories, or contro
 
 Run from this directory:
 
-- Build and test: `./mvnw verify` (on Windows Git Bash, `sh ./mvnw verify` if the wrapper is not executable)
+- Build and test: `./mvnw verify` (on Windows Git Bash, `sh ./mvnw verify` if the wrapper is not executable). The database tests need `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` set, with no defaults. Example for the local MySQL only, not committed: `TEST_DB_USERNAME=root TEST_DB_PASSWORD=root ./mvnw verify`
 - Run locally (default profile `local`, needs MySQL on `localhost:3306`): `./mvnw spring-boot:run`
 - Run the packaged jar: `./mvnw -DskipTests package`, then `java -jar target/api-0.0.1-SNAPSHOT.jar`
 
@@ -53,5 +53,13 @@ Endpoints:
 
 - Package root is `employee.api`. Shared code: `config/` (CORS), `exception/` (error model and handler). Feature code will go in its own sub-package, not in these.
 - The database is MySQL 8, `utf8mb4`, existing schema. Do not add a migration tool or generate DDL.
-- Tests do not need a database. Keep it that way for the skeleton; database tests need an approved decision (H2 in test scope or a running MySQL).
+- Skeleton tests (error handler, CORS) do not need a database. The search tests do, and they use only the test schema (see Test database).
+
+## Test database
+
+- Schema: `employee_management_test` on the local MySQL server, separate from the dev schema `employee_management` (decision D-006). It is created on first run (`createDatabaseIfNotExist=true`).
+- Config: `src/test/resources/application-test.yml`. Credentials come only from `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` (no defaults). `TEST_DB_URL` is optional and defaults to the test schema.
+- Schema: `src/test/resources/db/test-schema.sql`, copied from the live `SHOW CREATE TABLE` output. Every text column uses `utf8mb4_unicode_ci`.
+- Each test writes only its own rows and rolls back (`@Transactional`). A guard fails the suite if the schema name does not end with `_test`.
+- Do not point `TEST_DB_URL` at `employee_management`.
 - This module has no Spring Security dependency. Adding one is a separate, approved task.

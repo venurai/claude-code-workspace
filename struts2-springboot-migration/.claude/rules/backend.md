@@ -50,11 +50,13 @@ These rules add to `CLAUDE.md` (repo root) and `spring-boot-api/CLAUDE.md`. The 
 ## 7. Tests
 - `./mvnw verify` must pass before a task is done.
 - Skeleton tests need no database: MockMvc standalone for error handling, a small MVC context for CORS.
-- Tests that need a database are not written until the test-database decision is made (H2 in test scope, or a running MySQL). Do not add H2 silently.
+- Database tests run only against the separate `employee_management_test` schema (decision D-006). They need `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` in the environment. Never commit those values, and never point `TEST_DB_URL` at the dev schema.
+- Each database test writes only its own rows and rolls back. A guard fails the suite if the schema name does not end with `_test`.
+- Keep the collation test (`ManagerSearchCollationTest`). It pins the case and accent behavior of equality search (D-008). Do not add H2 silently.
 - Test names describe behavior (`resourceNotFoundReturns404WithErrorShape`). Keep tests on the public behavior, not on private helpers.
 
 ## 8. Out of scope until approved
-- Entities, repositories, and controllers for any feature. The skeleton has none.
+- Entities, repositories, and controllers for features that are not approved. F1 (manager search) is approved and built; F2 (activate/deactivate) is not.
 - Employee endpoints (no legacy Struts action exists for them; see `docs/inventory.md` §7).
 - Add, edit, and save manager endpoints. Blocked by the `5/0` in legacy `saveManager` (`docs/inventory.md` §6.1).
 - Reports, login, and roles.

@@ -1,0 +1,27 @@
+package employee.api.{{feature}}.{{behavior}};
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import employee.api.{{feature}}.{{Feature}}DbTestSupport;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * One test per rule in the contract. Name each test after the behavior it checks.
+ * Assert the database too, not only the response: "no other column changes" is the default check.
+ */
+@Transactional
+class {{Feature}}{{Behavior}}Test extends {{Feature}}DbTestSupport {
+
+	@Test
+	void returnsNotFoundForUnknownId() throws Exception {
+		mockMvc.perform(patch("{{route}}/{id}", 999999)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.message").exists());
+	}
+}

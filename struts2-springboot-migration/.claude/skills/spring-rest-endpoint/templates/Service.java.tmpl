@@ -1,0 +1,30 @@
+package employee.api.{{feature}}.service;
+
+import employee.api.exception.ResourceNotFoundException;
+import employee.api.{{feature}}.repository.{{Entity}}Repository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Business rules for {{feature}}. Legacy behavior is cited in each method. */
+@Service
+public class {{Feature}}Service {
+
+	private final {{Entity}}Repository repository;
+
+	public {{Feature}}Service({{Entity}}Repository repository) {
+		this.repository = repository;
+	}
+
+	@Transactional(readOnly = true)
+	public boolean exists({{entityId}} id) {
+		return repository.existsById(id);
+	}
+
+	/** Write operations: not transactional read-only. Throws 404 when the row is missing. */
+	@Transactional
+	public void requireExisting({{entityId}} id) {
+		if (!repository.existsById(id)) {
+			throw new ResourceNotFoundException("{{Feature}} " + id + " not found");
+		}
+	}
+}

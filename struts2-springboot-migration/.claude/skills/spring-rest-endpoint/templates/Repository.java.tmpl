@@ -1,0 +1,9 @@
+package employee.api.{{feature}}.repository;
+
+import employee.api.{{feature}}.entity.{{Entity}};
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
+public interface {{Entity}}Repository
+		extends JpaRepository<{{Entity}}, {{entityId}}>, JpaSpecificationExecutor<{{Entity}}> {
+}
