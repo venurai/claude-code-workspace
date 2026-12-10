@@ -259,7 +259,7 @@ Per CLAUDE.md, each feature needs its own plan and approval before implementatio
 
 ## 9. Other notes (from the code and the project `CLAUDE.md` files)
 
-- **Folder names in this request don't match the repo.** The request said `legacy-struts2/`; the actual folder is `struts2-app/`. The root `CLAUDE.md` names the new API `backend-api/`, but the repo has `spring-boot-api/`. Confirm which name to use.
+- **Folder names in this request don't match the repo.** The request said `legacy-struts2/`; the actual folder is `struts2-app/`. The new API folder is `spring-boot-api/`. The root `CLAUDE.md` now uses this name (resolved).
 - **No `struts.xml` action mappings exist.** Section 7 step "struts.xml entry" from the root `CLAUDE.md` does not apply. Routes come from annotations on `ManagerAction`.
 - **`pom.xml` compiler conflict:** properties say Java 21, but `maven-compiler-plugin` config sets 11, and the plugin config wins.
 - **`sample.sql` is PostgreSQL syntax** (`serial`, `drop schema public cascade`) and will not run on MySQL unchanged.

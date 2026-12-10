@@ -23,7 +23,12 @@ info:
       the manager form).
 
     Server-side validation: none in legacy (inventory §3.1). Input rules that exist
-    in legacy are client-side only and are not repeated here.
+    in legacy are client-side only and are not repeated here. The only server-side
+    bounds in this contract are the `x-new` paging limits on `GET /managers`.
+
+    Authentication: deferred. Auth deferred, API open for now. Legacy has no login,
+    roles, or security constraints (inventory §5), so no security scheme or 401 responses
+    are defined in this version.
 
     Redirect targets `toSuccessUpdateManagerActive` and `toSuccessSaveManager` are not
     endpoints. Their success messages are returned in the response body instead.
@@ -79,12 +84,12 @@ paths:
         - { name: addressRoad, in: query, required: false, schema: { type: integer, format: int32 } }
         - { name: addressBlock, in: query, required: false, schema: { type: integer, format: int32 } }
         - { name: addressCity, in: query, required: false, schema: { type: string, maxLength: 100 }, description: "Exact match" }
-        - { name: addressActive, in: query, required: false, schema: { type: boolean }, description: "Omit for 'Active' (no filter). Legacy select: null/true/false." }
+        - { name: addressActive, in: query, required: false, schema: { type: boolean }, description: "Filters on the address's active flag: true = Yes, false = No (legacy select labels). Omit for no filter (the UI option labelled 'Active')." }
         - { name: degree, in: query, required: false, schema: { type: integer, format: int32 } }
         - { name: allowance, in: query, required: false, schema: { type: number, format: double } }
         - { name: active, in: query, required: false, schema: { type: boolean }, description: "Omit for no filter" }
-        - { name: pageNo, in: query, required: false, schema: { type: integer, format: int32, default: 1 }, description: "Standard paging, 1-based. Legacy accepts any integer." }
-        - { name: rowCount, in: query, required: false, schema: { type: integer, format: int32, default: 10 }, description: "Standard paging. UI offers 3, 5, 10, 15, 20. Legacy accepts any integer." }
+        - { name: pageNo, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, default: 1 }, description: "Standard paging, 1-based. Default 1 (legacy `Manager.pageNo`). x-new: minimum 1. Legacy accepts any integer, and a value below 1 gives a negative offset." }
+        - { name: rowCount, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, maximum: 20, default: 10 }, description: "Standard paging. Default 10 (legacy `Manager.rowCount`). x-new: 1 to 20. The maximum is the largest value the UI offers (inventory §2.1). Legacy accepts any integer." }
       responses:
         "200":
           description: Search result page
@@ -93,7 +98,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ManagerSearchResponse"
         "400":
-          description: "Malformed parameter (for example a non-integer id). x-new: legacy has no equivalent; Struts would not bind the value."
+          description: "Malformed parameter (for example a non-integer id), or pageNo below 1, or rowCount outside 1 to 20. x-new: legacy has no equivalent. Struts would not bind a malformed value, and legacy accepts out-of-range paging values."
           content:
             application/json:
               schema:
@@ -121,7 +126,10 @@ paths:
         - Sets the `active` flag stored in `employee.emp_active`. A manager has no
           active column of its own, so deactivating a manager also deactivates the employee.
         - Done as a bulk update. It does NOT set `update_user` or `update_date` columns.
-        - Response `message` text is taken from legacy `toSuccessUpdateManagerActive`.
+        - Response `message` text is taken from legacy `toSuccessUpdateManagerActive`
+          (ManagerAction.java lines 98 and 100). Both texts, exactly as legacy:
+          - active = true:  `Manger {id} has been activated successfully`
+          - active = false: `Manger {id} has been deactivated successfully`
           Legacy has the typo "Manger"; it is kept as-is so the migrated text matches
           until the user decides otherwise.
 
@@ -194,6 +202,7 @@ components:
     Manager:
       type: object
       description: Manager (employee row + manager row). Legacy entity `Manager` extends `Employee`.
+      required: [id, address]
       properties:
         id:
           type: integer
@@ -261,11 +270,11 @@ components:
     Address:
       type: object
       description: Address of the manager (`address` table, shared possibly with other employees).
+      required: [id]
       properties:
         id:
           type: integer
           format: int32
-          nullable: true
         building:
           type: integer
           format: int32
@@ -343,4 +352,8 @@ components:
           type: boolean
         message:
           type: string
-          description: Legacy success text from `toSuccessUpdateManagerActive`, including the "Manger" typo.
+          description: |
+            Legacy success text from `toSuccessUpdateManagerActive` (ManagerAction.java lines 98 and 100).
+            - active = true:  `Manger {id} has been activated successfully`
+            - active = false: `Manger {id} has been deactivated successfully`
+            Includes the legacy "Manger" typo.

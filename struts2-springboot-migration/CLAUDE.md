@@ -24,7 +24,7 @@ Full feature list, business rules and legacy details: see `docs/Employee_Managem
 
 ## 2. Migration goal
 - Convert the legacy Struts 2 app into two modules:
-  - `backend-api/` – Spring Boot REST API (Java 21)
+  - `spring-boot-api/` – Spring Boot REST API (Java 21)
   - `ui-app/` – React + TypeScript (Vite)
 - **Same functionality, same business rules, same validations.** This is a migration, not a redesign.
 - The database already exists and is in use. **Do not change the schema.** Entities must map to existing tables (`ddl-auto: validate`).
@@ -34,14 +34,14 @@ Full feature list, business rules and legacy details: see `docs/Employee_Managem
 | Folder | Purpose |
 |---|---|
 | `struts2-app/` | Original app – READ ONLY reference |
-| `backend-api/` | New Spring Boot API |
+| `spring-boot-api/` | New Spring Boot API |
 | `ui-app/` | New React UI |
 | `docs/` | inventory.md, api-contract/, progress.md, decisions.md |
 
 ## 4. Tech stack
 | | Legacy | New |
 |---|---|---|
-| Backend | Struts 2.x, Java 8, JDBC/Hibernate | Spring Boot 3.x, Java 21, Spring Data JPA |
+| Backend | Struts 2.x, Java 8, JDBC/Hibernate | Spring Boot 4.2, Java 21, Spring Data JPA |
 | UI | JSP + Struts tags | React 18 + TypeScript, React Router, React Query |
 | Database | MySQL 8.0, InnoDB, utf8mb4 – database `employee_management` (unchanged) | same |
 
@@ -64,7 +64,7 @@ JPA mapping notes:
 - Foreign keys are `RESTRICT`: an address or employee that is still referenced cannot be deleted.
 
 ## 6. Commands
-- Backend: `cd backend-api && ./mvnw verify`
+- Backend: `cd spring-boot-api && ./mvnw verify`
 - Frontend: `cd ui-app && npm run dev` / `npm test`
 
 ## 7. How to work (every task)
