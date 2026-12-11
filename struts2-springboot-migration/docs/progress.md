@@ -6,6 +6,8 @@
 - F2 manager activate/deactivate: **done** in `spring-boot-api` (`PATCH /managers/{id}/active`) and in the `/managers` page (row button, confirm dialog, toast). Rules are in `docs/decisions.md` D-011.
 - Auth deferred, API open for now.
 - Out of scope: add/edit/save (blocked by `saveManager` `5/0`, inventory §6.1).
+- Contract F1 updated (2026-12-11): paging returns 400, no clamp (D-016); `creationDate` is `emp_creation_date` (D-015); boolean `0` is an open question. Code not yet changed to match; waiting for approval.
+- Pending: legacy run on TomEE with a copy DB, requests V-01 to V-24 in `docs/legacy-verification.md`. Results decide the boolean `0` rule (D-007), the 404/400 activation items, and the creation date (D-015).
 
 ## Spring Boot API (spring-boot-api/)
 

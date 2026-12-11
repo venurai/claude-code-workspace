@@ -75,11 +75,19 @@ paths:
         - Whether the value `0` (or the string `"0"`) is a filter or "no filter" is set
           per parameter below. Most fields treat `0` as "no filter", as legacy does.
           `salary` and `allowance` treat `0` as a filter, as legacy does (see inventory §6.11).
+        - x-open-question: the boolean `active` and `addressActive` with value `0`. The legacy
+          result is not yet known (requests V-02 and V-05 in `docs/legacy-verification.md`).
+          The current rule (no filter) is kept until the legacy run is pasted back, then this
+          text and the parameter descriptions are changed to match it.
         - The UI omits empty fields. A blank value is never sent by the UI.
         - Managers without an address row are excluded (inner join on `address`).
         - Results are ordered by `id` ascending.
         - `pageNo` and `rowCount` drive paging (`offset = (pageNo-1) * rowCount`).
+          Out-of-range values are rejected with 400 (x-new). The API does not clamp them.
         - `totalRows` is the count with the same filters.
+        - UI only (not part of the API): after an activation the list re-runs with the filters
+          of the last Search click. This is a deliberate difference from legacy (decisions D-013).
+          With zero rows, the UI still shows Next and Last, as legacy does (decisions D-014).
       x-source-action: ManagerAction.searchManagers (@Action "/"); inventory §1 row 1
       parameters:
         - { name: id, in: query, required: false, schema: { type: integer, format: int32 }, description: "Equality on emp_id (= mngr_id). 0 = no filter (legacy: Integer 0 is ignored)." }
@@ -95,12 +103,12 @@ paths:
         - { name: addressRoad, in: query, required: false, schema: { type: integer, format: int32 }, description: "Equality on addr_road. 0 = no filter." }
         - { name: addressBlock, in: query, required: false, schema: { type: integer, format: int32 }, description: "Equality on addr_block. 0 = no filter." }
         - { name: addressCity, in: query, required: false, schema: { type: string, maxLength: 100 }, description: "Equality on addr_city under utf8mb4_unicode_ci. The string 0 = no filter." }
-        - { name: addressActive, in: query, required: false, schema: { type: boolean }, description: "Equality on addr_active. Accepts only true or false. Blank or 0 = no filter (0 is not a boolean value). Any other value = 400 (x-new). UI: Yes = true, No = false, Active (default) = omitted." }
+        - { name: addressActive, in: query, required: false, schema: { type: boolean }, description: "Equality on addr_active. Accepts only true or false. Blank = no filter. 0 = no filter for now (x-open-question, V-05: legacy result pending). Any other value = 400 (x-new). UI: Yes = true, No = false, Active (default) = omitted." }
         - { name: degree, in: query, required: false, schema: { type: integer, format: int32 }, description: "Equality on mngr_degree. 0 = no filter." }
         - { name: allowance, in: query, required: false, schema: { type: number, format: double }, description: "Equality on mngr_allowance (DOUBLE). 0 = FILTER: matches allowance 0. Blank = no filter. Same rule as salary." }
-        - { name: active, in: query, required: false, schema: { type: boolean }, description: "Equality on emp_active. Accepts only true or false. Blank or 0 = no filter. Any other value = 400 (x-new)." }
-        - { name: pageNo, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, default: 1 }, description: "Standard paging, 1-based. Default 1 (legacy `Manager.pageNo`). x-new: minimum 1. Legacy accepts any integer, and a value below 1 gives a negative offset." }
-        - { name: rowCount, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, maximum: 20, default: 10 }, description: "Standard paging. Default 10 (legacy `Manager.rowCount`). x-new: 1 to 20. The maximum is the largest value the UI offers (inventory §2.1). Legacy accepts any integer." }
+        - { name: active, in: query, required: false, schema: { type: boolean }, description: "Equality on emp_active. Accepts only true or false. Blank = no filter. 0 = no filter for now (x-open-question, V-02: legacy result pending). Any other value = 400 (x-new)." }
+        - { name: pageNo, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, default: 1 }, description: "Standard paging, 1-based. Default 1 (legacy `Manager.pageNo`). x-new: minimum 1, out-of-range value = 400 (no clamp). Legacy accepts any integer, and a value below 1 gives a negative offset (request V-12)." }
+        - { name: rowCount, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, maximum: 20, default: 10 }, description: "Standard paging. Default 10 (legacy `Manager.rowCount`). x-new: 1 to 20, out-of-range value = 400 (no clamp). The maximum is the largest value the UI offers (inventory §2.1). Legacy accepts any integer (request V-13)." }
       responses:
         "200":
           description: Search result page
@@ -109,7 +117,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ManagerSearchResponse"
         "400":
-          description: "A non-numeric value for a number filter (for example id=abc), a boolean filter other than true or false, a non-finite salary or allowance, or pageNo below 1, or rowCount outside 1 to 20. x-new: legacy has no equivalent. Struts would not bind a malformed value, and legacy accepts out-of-range paging values."
+          description: "A non-numeric value for a number filter (for example id=abc), a boolean filter other than true or false, a non-finite salary or allowance, or pageNo below 1, or rowCount outside 1 to 20. x-new: legacy has no equivalent. Struts would not bind a malformed value (legacy result for id=abc and active=abc: requests V-14, V-15), and legacy accepts out-of-range paging values (V-12, V-13). This version returns 400 for paging; it does not clamp."
           content:
             application/json:
               schema:
@@ -266,7 +274,7 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: "Exposed (decision). x-new: legacy list shows this blank for managers because of field shadowing (inventory §6.7). Source here is the manager's own creation timestamp (`mngr_creation_date`), which is the column the DAO writes."
+          description: "`emp_creation_date` (Employee column). Legacy list shows this value for managers, because the `Manager` getter is not overridden (inventory §6.7, corrected; request V-17). `mngr_creation_date` is not exposed (decisions D-015)."
         creationUser:
           type: string
           nullable: true

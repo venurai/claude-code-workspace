@@ -80,14 +80,14 @@ Log of decisions and deferred ideas for the migration. Newest entries are added 
 ## D-007 Zero (`0`) rules are per field
 
 **Date:** 2026-12-10
-**Status:** Decided. Matches the legacy `ManagerDao.isNotEmpty` behavior (inventory §4.2, §6.10).
+**Status:** Decided for text, integer and decimal fields. The boolean row is **pending legacy verification** (requests V-02, V-05 in `docs/legacy-verification.md`). Matches the legacy `ManagerDao.isNotEmpty` behavior (inventory §4.2, §6.10).
 
 | Field type | Blank | `0` | Other |
 |---|---|---|---|
 | Text (name, email, gender, addressCity) | no filter | no filter (string `"0"`) | equality |
 | Integer (id, cpr, age, mobile, degree, addressId, addressBuilding, addressRoad, addressBlock) | no filter | no filter (`"0"`, and `"00"` since it parses to 0) | equality |
 | Decimal (salary, allowance) | no filter | **filter** on `0` | equality |
-| Boolean (active, addressActive) | no filter | no filter (`"0"`) | `true`/`false` (case-insensitive); anything else is 400 |
+| Boolean (active, addressActive) | no filter | no filter (`"0"`), **pending V-02/V-05**. Legacy may instead convert `"0"` to `false` (filter) or fail with an error. The contract and code follow the legacy result once known. | `true`/`false` (case-insensitive); anything else is 400 |
 
 **Why:** Legacy ignores an `Integer` 0 but filters on a `Double` 0.0. The contract and the code follow that exactly.
 
@@ -114,6 +114,8 @@ Log of decisions and deferred ideas for the migration. Newest entries are added 
 - Numeric inputs accept only digits (legacy keypress rule), so salary and allowance take whole numbers only (inventory §6.11).
 - Paging controls follow the legacy conditions: First and Previous when `pageNo != 1`, Next and Last when `pageNo != pageCount`. With zero rows, Next and Last still appear (legacy behavior).
 - **Deviation:** changing Rows or paging reuses the filters of the last Search click. Legacy re-submitted whatever was typed in the form.
+- **Deviation:** after an activation the list re-runs with the filters of the last Search click (see D-013). Legacy redirect state is lost (V-19 to confirm).
+- With zero rows, Next and Last still appear, as legacy does. This is kept for now and listed under "Later cleanups" (D-014).
 - The Address Active and Active selects: "Active" (the default) sends nothing, "Yes" sends `true`, "No" sends `false`.
 
 ## D-010 New text without a legacy equivalent
@@ -147,3 +149,37 @@ Log of decisions and deferred ideas for the migration. Newest entries are added 
 - **Formatting hook:** `.claude/hooks/format-ui.mjs` runs after each `Edit` or `Write`. It formats `.ts`, `.tsx`, `.js`, `.jsx`, `.json` and `.css` files under `ui-app/` only.
 - **Tooling:** `.claude/commands/migrate-feature.md`, skills `spring-rest-endpoint` and `react-feature-page` (with generic templates), and read-only agents `code-reviewer` and `legacy-analyzer` (tools `Read`, `Grep`, `Glob`).
 - **Deny rule kept:** `Edit(struts2-app/**)` and `Write(struts2-app/**)`. The folder is `struts2-app/`, not `legacy-struts2/`.
+
+## D-013 Filters are kept after an activation (deliberate UI difference)
+
+**Date:** 2026-12-11
+**Status:** Decided (UI behavior, F1 list and F2 activation). To be checked against the legacy run (V-19).
+
+- After Activate or Deactivate, the list re-runs with the filters and paging of the last Search click, so the user stays on the same result set.
+- Legacy: `toSuccessUpdateManagerActive` calls `searchManagers()` on a new action instance, so the search form state is not carried over. The list likely loses its filters and shows the unfiltered list. This is a deliberate difference, not a migration gap.
+- The API has no state for this. The UI sends the same `GET /managers` query again. Contract: `docs/api-contract/manager.yaml`, `searchManagers` description.
+
+## D-014 Later cleanups (not in this migration)
+
+**Date:** 2026-12-11
+**Status:** Deferred. Listed so they can be done in one pass later. Each needs its own decision.
+
+- **Next and Last with zero rows.** Legacy shows Next and Last when `pageNo != pageCount`. With zero rows `pageCount` is 0, so they still appear although there is no next page. Kept as legacy (D-009). Later: hide them when `pageCount` is 0 or `pageNo >= pageCount`.
+
+## D-015 `creationDate` comes from `emp_creation_date`
+
+**Date:** 2026-12-11
+**Status:** Decided. Corrects the earlier contract text, which used `mngr_creation_date`.
+
+- The legacy list shows `Manager.getCreationDate()`, which is not overridden and returns `Employee.emp_creation_date` (inventory §6.7, corrected).
+- The API `creationDate` uses `emp_creation_date` so it matches what legacy displays. `creationUser`, `updateDate` and `updateUser` keep the `mngr_*` columns, as the legacy getters do.
+- The current code (`ManagerDto.from` reads `Manager.getCreationDate()` from `mngr_creation_date`) does not match this yet. Changing it is a code change and is waiting for approval.
+
+## D-016 Out-of-range paging is a 400, not a clamp
+
+**Date:** 2026-12-11
+**Status:** Decided. x-new (legacy has no equivalent).
+
+- `pageNo` below 1, or `rowCount` outside 1 to 20, returns 400 `Invalid request`.
+- The current code does this (`ManagerSearchParams`: `@Min`/`@Max` with `@Valid`). It does not clamp. Earlier wording of "keep the paging clamp" described something that is not in the code; this entry follows the code.
+- Legacy accepts any integer (`pageNo=0` gives a negative offset). Requests V-12 and V-13 record the legacy result.
