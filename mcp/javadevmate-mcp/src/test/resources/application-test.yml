@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    # Database tests run only against classicmodels_test (never classicmodels).
+    url: jdbc:mysql://localhost:3306/classicmodels/?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    username: root
+    password: root
